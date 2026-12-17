@@ -5,6 +5,11 @@ const minimums=types.slice(0,3);
 
 async function openSettings(page) {
   await page.goto('/');
+  await expect(page.locator('#profile-panel')).toBeHidden();
+  await page.locator('#adults').click();
+  const [a,b]=(await page.locator('#gate-label').textContent()).match(/\d+/g).map(Number);
+  await page.locator('#answer').fill(String(a*b));
+  await page.locator('#answer').press('Enter');
   await page.getByRole('button',{name:'Perfiles y retos',exact:true}).click();
   await expect(page.locator('#profile-panel')).toBeVisible();
 }
@@ -26,7 +31,7 @@ async function selectChallenges(page,selected) {
 
 async function saveProfile(page) {
   await page.getByRole('button',{name:'Guardar en esta tablet'}).click();
-  await expect(page.getByRole('status')).toContainText('Perfil guardado');
+  await expect(page.locator('#profile-status')).toContainText('Perfil guardado');
 }
 
 async function solveSelectedGate(page,type) {
@@ -47,9 +52,7 @@ async function solveSelectedGate(page,type) {
 test('no profile uses editable defaults, fits a narrow phone and preserves catalogue links',async({page,context})=>{
   await context.clearCookies();
   await page.setViewportSize({width:320,height:640});
-  await page.goto('/');
-  await expect(page.locator('#profile-panel')).toBeHidden();
-  await page.getByRole('button',{name:'Perfiles y retos',exact:true}).click();
+  await openSettings(page);
   await expectSelection(page,minimums);
   await expect(page.getByRole('radio',{name:'Aprendiz',exact:true})).toBeChecked();
   expect(await page.evaluate(()=>window.LearningProfile.read())).toBeNull();
@@ -60,7 +63,7 @@ test('no profile uses editable defaults, fits a narrow phone and preserves catal
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x+box.width).toBeLessThanOrEqual(320);
   }
-  await expect(page.locator('main a')).toHaveCount(18);
+  await expect(page.locator('main a')).toHaveCount(19);
   await expect(page.locator('#learning-gate')).toHaveCount(0);
   await page.getByRole('button',{name:'Perfiles y retos',exact:true}).click();
   await expect(page.locator('#profile-panel')).toBeHidden();
@@ -89,8 +92,8 @@ test('the last checkbox remains selected after touch or keyboard and reports the
   const reading=page.locator('#profile-reading');
   await reading.tap();
   await expectSelection(page,['reading']);
-  await expect(page.getByRole('status')).toContainText('Elige al menos un reto');
-  await expect(page.getByRole('status')).toHaveAttribute('aria-live','polite');
+  await expect(page.locator('#profile-status')).toContainText('Elige al menos un reto');
+  await expect(page.locator('#profile-status')).toHaveAttribute('aria-live','polite');
   await reading.focus();
   await page.keyboard.press('Space');
   await expectSelection(page,['reading']);
@@ -117,7 +120,7 @@ test('presets are editable starting points and reset restores unsaved defaults',
   await saveProfile(page);
   expect(await page.evaluate(()=>window.LearningProfile.read())).toMatchObject({level:'learner',challenges:['reading']});
   await page.getByRole('button',{name:'Borrar perfil'}).click();
-  await expect(page.getByRole('status')).toContainText('Perfil borrado');
+  await expect(page.locator('#profile-status')).toContainText('Perfil borrado');
   await openSettings(page);
   expect(await page.evaluate(()=>window.LearningProfile.read())).toBeNull();
   await expectSelection(page,minimums);
@@ -156,8 +159,8 @@ test('blocked cookie reports not saved and reload restores defaults',async({page
   await openSettings(page);
   await selectChallenges(page,['reading']);
   await page.getByRole('button',{name:'Guardar en esta tablet'}).click();
-  await expect(page.getByRole('status')).toContainText('No se ha guardado');
-  await expect(page.getByRole('status')).toHaveAttribute('data-error','true');
+  await expect(page.locator('#profile-status')).toContainText('No se ha guardado');
+  await expect(page.locator('#profile-status')).toHaveAttribute('data-error','true');
   expect(await page.evaluate(()=>window.LearningProfile.read())).toBeNull();
   await openSettings(page);
   await expectSelection(page,minimums);
@@ -168,7 +171,9 @@ for(const type of types)test('only '+type+' is used in Buscaminas at entry and e
   await openSettings(page);
   await selectChallenges(page,[type]);
   await saveProfile(page);
+  await page.locator('#close').click();
   await page.locator('main a[href="./buscaminas/"]').click();
+  await page.locator('#play').click();
   await expect(page.locator('#learning-gate')).toBeVisible();
   expect(await page.evaluate(()=>window.LearningProfile.read())).toMatchObject({challenges:[type]});
   await solveSelectedGate(page,type);
@@ -191,7 +196,9 @@ test('reading-only profile is shared with Burbujas and an incorrect image rotate
   await saveProfile(page);
   const cookie=(await context.cookies()).find(item=>item.name==='family-learning-profile');
   expect(cookie.path).toBe('/');
+  await page.locator('#close').click();
   await page.locator('main a[href="./burbujas/"]').click();
+  await page.locator('#play').click();
   await expect(page).toHaveURL(/\/burbujas\/$/);
   await expect(page.locator('#learning-gate')).toBeVisible();
   expect(await page.evaluate(()=>window.LearningProfile.read())).toMatchObject({challenges:['reading']});

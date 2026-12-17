@@ -11,6 +11,16 @@ El usuario confirmó el 25-09-2026 que sus perfiles genéricos y progreso se gua
 solo en cada dispositivo: sin sincronizar tablets ni migrar datos antiguos.
 La base de datos y el repositorio privados antiguos permanecen intactos.
 
+## Games 3.0 · Biblioteca
+
+Toca una carátula para seleccionarla y pulsa Jugar o vuelve a tocarla para abrir el juego. Con teclado, usa las flechas y Entrar. Inicio restaura Todos. Los filtros no alteran el progreso. Los 19 enlaces están en `index.html` y funcionan sin el selector JS. Las ilustraciones de `covers/` proceden de los iconos de los propios juegos. Para cambiar un perfil, entra en Adultos y resuelve el reto.
+
+| Alcance | Responsable | Evidencia local | Estado |
+|---|---|---|---|
+| Biblioteca y filtros | Games | `tests/catalogue-chef.spec.cjs`, caso de catálogo de `tests/long-press.spec.cjs`, inventario de 19 rutas | Verificado en Chromium 95; selector también en 151 |
+| Perfiles | Games | `tests/profile-settings.spec.cjs`: combinaciones, casos inválidos, guardado y entrada en juegos | Verificado en Chromium 95 |
+| Adaptación | Games | 15 tamaños CSS entre 320×640 y 2560×1600, imágenes, última tarjeta y filtro Carreras | Emulación 95 y 151; sin dispositivo físico |
+
 ## Perfiles y retos
 
 El botón «Perfiles y retos» permite configurar este navegador, sin cuentas,

@@ -1,0 +1,319 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--family-page,#f3f6fc);
+  color: var(--family-ink,#233e61);
+  padding: 0 4.4vw 5vw;
+}
+
+header,nav {
+  display: flex;
+  align-items: center;
+}
+
+header {
+  justify-content: space-between;
+  min-height: 78px;
+}
+
+header strong {
+  font-size: clamp(20px,3vw,32px);
+  letter-spacing: -1px;
+}
+
+.profile-settings {
+  margin: 0;
+}
+
+.profile-panel {
+  color: white;
+  margin: 0;
+  padding: 10px;
+}
+
+.profile-toggle {
+  color: inherit;
+  margin: 0;
+}
+
+#hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background: linear-gradient(105deg,#10132d 5%,var(--deep) 54%,var(--pop));
+  color: white;
+  display: flex;
+  align-items: center;
+  min-height: clamp(290px,42vh,530px);
+  padding: 3vw 4vw;
+}
+
+#art {
+  position: absolute;
+  inset: 0 0 0 42%;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(116deg,transparent 0 7%,#ffffff0b 7% 8%);
+}
+
+#art:before {
+  content: '';
+  position: absolute;
+  width: 65%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(165deg,#ffecb3,#ff8c62 47%,transparent 70%);
+  opacity: .8;
+}
+
+#art img {
+  position: absolute;
+  max-width: 82%;
+  height: 70%;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 16px 12px #140c353d);
+}
+
+#info {
+  width: 48%;
+}
+
+h1 {
+  font-size: clamp(25px,4.4vw,68px);
+  line-height: 1.46;
+  letter-spacing: -.045em;
+  margin: .08em 0;
+}
+
+#kind {
+  font-size: 15px;
+  color: #ffe5be;
+}
+
+#info p {
+  margin: 6px 0 21px;
+  font-size: clamp(14px,1.5vw,18px);
+  line-height: 1.7;
+  max-width: 34em;
+}
+
+a,button {
+  cursor: pointer;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+#play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  color: #17152b;
+  border-radius: 30px;
+  min-width: 142px;
+  min-height: 52px;
+  font-size: 20px;
+}
+
+nav {
+  overflow-x: auto;
+  gap: 6px;
+  padding: 17px 5px;
+  scrollbar-width: thin;
+}
+
+nav button {
+  flex: none;
+  background: none;
+  min-height: 46px;
+  border-radius: 30px;
+  padding: 0 19px;
+  font-size: 16px;
+}
+
+nav [aria-current=true] {
+  background: var(--family-ink);
+  color: var(--family-page);
+}
+
+main {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  gap: 22px 1.6vw;
+  padding: 4px;
+}
+
+.card {
+  padding: 0;
+  min-width: 0;
+  background: none;
+  line-height: 1.6;
+  font-size: clamp(14px,1.3vw,19px);
+  border-radius: 18px;
+}
+
+figure {
+  margin: 0 0 8px;
+  aspect-ratio: 1.42;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 25% 0%,var(--pop),var(--deep));
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  transition: transform .16s;
+}
+
+figure img {
+  position: absolute;
+  height: 78%;
+  max-width: 90%;
+  border-radius: 20%;
+  transform: rotate(-6deg);
+  box-shadow: 0 8px 14px #0002;
+}
+
+main [aria-current=true] figure {
+  outline: 3px solid var(--family-ink);
+  outline-offset: 3px;
+}
+
+.card:hover figure {
+  transform: scale(1.035);
+}
+
+:focus-visible {
+  outline: 3px solid #16acdf;
+  outline-offset: 2px;
+}
+
+.card:focus-visible figure {
+  outline: none;
+}
+
+.card {
+  align-self: start;
+}
+
+#play:focus-visible {
+  outline-color: gold;
+}
+
+@media(max-width:1000px) {
+  main {
+    grid-template-columns: repeat(5,minmax(0,1fr));
+  }
+  header {
+    min-height: 68px;
+  }
+}
+
+@media(max-width:760px) {
+  main {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  nav button {
+    padding: 0 12px;
+  }
+  #hero {
+    min-height: 240px;
+  }
+  #play {
+    min-height: 46px;
+    font-size: 17px;
+  }
+  #info {
+    width: 52%;
+  }
+}
+
+@media(max-width:560px) {
+  main {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 16px 12px;
+  }
+  #info {
+    width: 100%;
+  }
+  #art {
+    inset: 0 0 auto 20%;
+    height: 172px;
+  }
+  #hero {
+    padding: 140px 20px 18px;
+  }
+  #kind {
+    position: absolute;
+    top: 15px;
+    left: 16px;
+  }
+  #info p {
+    margin: 4px 0 12px;
+  }
+  #play {
+    width: 100%;
+  }
+  figure {
+    aspect-ratio: 1.1;
+    border-radius: 14px;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  nav {
+    padding: 12px 4px;
+  }
+}
+
+@media(max-width:370px) {
+  main {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-height:480px) and (min-width:561px) {
+  #hero {
+    min-height: 0;
+    padding: 10px 4vw;
+  }
+  #info p,#kind {
+    display: none;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  nav {
+    padding: 6px 4px;
+  }
+  header {
+    min-height: 58px;
+  }
+}
+
+main {
+  text-align: center;
+}
+
+.card {
+  overflow-wrap: anywhere;
+}
+/* Long presses must not open touch callouts or select game artwork. */
+
+body  {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input, textarea, select, [contenteditable]:not([contenteditable="false"])  {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}

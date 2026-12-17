@@ -3,160 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎮 Games - cmlozanos</title>
+  <title>Games · Biblioteca</title>
   <link rel="stylesheet" href="./profiles.css?v=20260928-4">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Nunito', sans-serif;
-      min-height: 100vh;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-      color: #fff;
-      padding: 2rem 1rem;
-    }
-
-    header {
-      text-align: center;
-      margin-bottom: 3rem;
-    }
-
-    header h1 {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(2.5rem, 8vw, 4.5rem);
-      background: linear-gradient(90deg, #f9ca24, #f0932b, #eb4d4b, #6ab04c, #22a6b3);
-      background-size: 200%;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      animation: rainbow 4s linear infinite;
-      letter-spacing: 2px;
-    }
-
-    header p {
-      color: #a0aec0;
-      font-size: 1.1rem;
-      margin-top: 0.5rem;
-    }
-
-    @keyframes rainbow {
-      0%   { background-position: 0% }
-      100% { background-position: 200% }
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
-      gap: 1.5rem;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 20px;
-      padding: 2rem 1.5rem;
-      text-align: center;
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      backdrop-filter: blur(6px);
-    }
-
-    .card:hover {
-      transform: translateY(-6px) scale(1.02);
-      box-shadow: 0 16px 40px rgba(0,0,0,0.4);
-      background: rgba(255,255,255,0.1);
-    }
-
-    .card .emoji {
-      font-size: 3.5rem;
-      line-height: 1;
-    }
-
-    .card h2 {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.4rem;
-      letter-spacing: 0.5px;
-    }
-
-    .card p {
-      font-size: 0.9rem;
-      color: #cbd5e0;
-      line-height: 1.5;
-      flex: 1;
-    }
-
-    .card .badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.15);
-      border-radius: 999px;
-      padding: 0.25rem 0.75rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      align-self: center;
-    }
-
-    /* per-card accent colours */
-    .card--banana  { border-color: rgba(249, 202, 36, 0.4); }
-    .card--banana:hover  { box-shadow: 0 16px 40px rgba(249,202,36,0.2); }
-    .card--banana .badge { background: rgba(249,202,36,0.25); color: #f9ca24; }
-
-    .card--kart    { border-color: rgba(235, 77, 75, 0.4); }
-    .card--kart:hover    { box-shadow: 0 16px 40px rgba(235,77,75,0.2); }
-    .card--kart .badge { background: rgba(235,77,75,0.25); color: #eb4d4b; }
-
-    .card--jump    { border-color: rgba(255, 215, 0, 0.4); }
-    .card--jump:hover    { box-shadow: 0 16px 40px rgba(255,215,0,0.2); }
-    .card--jump .badge { background: rgba(255,215,0,0.25); color: #ffd700; }
-
-    .card--world   { border-color: rgba(106, 176, 76, 0.4); }
-    .card--world:hover   { box-shadow: 0 16px 40px rgba(106,176,76,0.2); }
-    .card--world .badge { background: rgba(106,176,76,0.25); color: #6ab04c; }
-
-    .card--chef   { border-color: rgba(251, 146, 60, 0.45); }
-    .card--chef:hover   { box-shadow: 0 16px 40px rgba(251,146,60,0.2); }
-    .card--chef .badge { background: rgba(251,146,60,0.25); color: #fb923c; }
-
-    footer {
-      text-align: center;
-      margin-top: 3rem;
-      color: #4a5568;
-      font-size: 0.85rem;
-    }
-
-    footer a {
-      color: #718096;
-      text-decoration: none;
-    }
-
-    footer a:hover { color: #a0aec0; }
-  /* Long presses must not open touch callouts or select game artwork. */
-body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-input, textarea, select, [contenteditable]:not([contenteditable="false"]) { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
-
-html.family-v2 body{background:var(--family-page);color:var(--family-ink)}html.family-v2 .card{background:var(--family-panel);color:var(--family-ink);border-color:var(--family-button)}html.family-v2 .card h2{font-family:var(--family-font);font-size:1.1rem;line-height:1.8}html.family-v2 .card p,html.family-v2 .card .badge{display:none}html.family-v2 header p{display:none}
-</style>
-<link rel="stylesheet" href="family-v2/family.css?v=2.0.0"></head>
+  <link rel="stylesheet" href="family-v2/family.css?v=2.0.0">
+  <link rel="stylesheet" href="tv.css?v=3.0.0">
+</head>
 <body>
-
-  <header>
-    <h1>🎮 Games</h1>
-    <p>Elige un juego y a jugar</p>
-  </header>
-
+  <header><strong>Games</strong><div data-family-slot></div></header>
   <section class="profile-settings" aria-label="Ajustes para adultos">
     <button class="profile-toggle" id="profile-toggle" data-family-setting type="button" aria-label="Perfiles y retos" aria-expanded="false" aria-controls="profile-panel" hidden>
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#16213e"/><circle cx="16" cy="12" r="2" fill="#16213e"/><circle cx="10" cy="18" r="2" fill="#16213e"/></svg>
       <span>Perfiles y retos</span>
     </button>
-    <div class="profile-panel" id="profile-panel" hidden>
+    <div class="profile-panel" id="profile-panel" data-family-setting hidden>
       <h2>Retos de esta tablet</h2>
       <p class="profile-note">Para adultos. El perfil solo se guarda en este navegador, durante un año. No se comparte con otras tablets.</p>
       <form id="profile-form">
@@ -187,62 +46,93 @@ html.family-v2 body{background:var(--family-page);color:var(--family-ink)}html.f
     </div>
   </section>
 
-  <main class="grid">
-    <a class="card" href="https://cmlozanos.github.io/cole-aventura/"><span class="emoji" aria-hidden="true">📚</span><h2>Cole Aventura</h2></a>
-
-
-    <a class="card" href="./buscaminas/"><span class="emoji" aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64"><g fill="#b9e6ce"><rect x="3" y="3" width="27" height="27" rx="6"/><rect x="34" y="3" width="27" height="27" rx="6"/><rect x="3" y="34" width="27" height="27" rx="6"/><rect x="34" y="34" width="27" height="27" rx="6"/></g><path d="M16 25V9l13 5-13 5" stroke="#163c37" stroke-width="3" fill="#ffc566"/><circle cx="47" cy="47" r="6" fill="#163c37"/></svg></span><h2>Buscaminas</h2><p>Descubre las casillas seguras y coloca tus banderas.</p><span class="badge">Lógica · PWA</span></a>
-
-    <a class="card" href="./burbujas/"><span class="emoji" aria-hidden="true"><svg width="76" height="56" viewBox="0 0 76 56"><circle cx="38" cy="17" r="15" fill="#ffc569"/><circle cx="22" cy="39" r="16" fill="#ff738d"/><circle cx="54" cy="39" r="16" fill="#5dded1"/><g stroke="#fff" stroke-width="2" fill="none"><path d="m38 8 7 12H31Z"/><path d="M16 33h12v12H16Z"/><circle cx="54" cy="39" r="6"/></g></svg></span><h2>Burbujas</h2><p>Apunta, rebota y une tres. ¡Vacía el tablero!</p><span class="badge">Puzle · PWA</span></a>
-
-    <a class="card" href="https://cmlozanos.github.io/home/animal-quiz/"><span class="emoji" aria-hidden="true">🐾</span><h2>Quiz de Animales</h2></a>
-
-    <a class="card" href="https://cmlozanos.github.io/home/nitro-highway/"><span class="emoji" aria-hidden="true">🏁</span><h2>Turbo Horizonte</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/pocket-karts/"><span class="emoji" aria-hidden="true">🚦</span><h2>Mini Karts</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/pulse-path/"><span class="emoji" aria-hidden="true">💠</span><h2>Salto Neón</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/turbo-loop-legends/"><span class="emoji" aria-hidden="true">🏎️</span><h2>Turbo Loop Legends</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/fruit-splash/"><span class="emoji" aria-hidden="true">🍉</span><h2>Fruit Splash</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/orbit-lab/"><span class="emoji" aria-hidden="true">🪐</span><h2>Órbita</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/memory-garden/"><span class="emoji" aria-hidden="true">🦊</span><h2>Jardín de parejas</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/shape-studio/"><span class="emoji" aria-hidden="true">🔷</span><h2>Taller de formas</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/little-atelier/"><span class="emoji" aria-hidden="true">🎨</span><h2>Pequeño Atelier</h2></a>
-    <a class="card" href="https://cmlozanos.github.io/home/maze-meadow/"><span class="emoji" aria-hidden="true">🐇</span><h2>El jardín de los caminos</h2></a>
-
-    <a class="card card--banana" href="https://cmlozanos.github.io/banana-party/">
-      <span class="emoji">🐵</span>
-      <h2>Banana Party</h2>
-      <p>¡Ayuda al mono a recoger todas las bananas de la montaña!</p>
-      <span class="badge">Plataformas</span>
+  <section id="hero" aria-label="Juego seleccionado" hidden>
+    <div id="art"><img alt=""></div>
+    <div id="info">
+      <div id="kind"></div>
+      <h1 aria-live="polite"></h1>
+      <p></p>
+      <a id="play">Jugar</a>
+    </div>
+  </section>
+  <nav aria-label="Categorías" hidden></nav>
+  <main aria-label="Biblioteca">
+    <a class="card" href="https://cmlozanos.github.io/cole-aventura/" data-kind="Aprender" data-description="Explora el cole y practica con los retos de clase."
+       style="--pop:#3688ec;--deep:#3640a1">
+      <figure><img alt="" src="covers/cole-aventura.svg"></figure>Cole Aventura
     </a>
-
-    <a class="card card--kart" href="https://cmlozanos.github.io/fancy-jumping-car/">
-      <span class="emoji">🏎️</span>
-      <h2>Super Kart Racing</h2>
-      <p>Elige tu personaje y compite en emocionantes carreras 3D.</p>
-      <span class="badge">Carreras</span>
+    <a class="card" href="./buscaminas/" data-kind="Ingenio" data-description="Descubre las casillas seguras y coloca tus banderas."
+       style="--pop:#0da590;--deep:#10495a">
+      <figure><img alt="" src="covers/buscaminas.svg"></figure>Buscaminas
     </a>
-
-    <a class="card card--jump" href="https://cmlozanos.github.io/jump-the-car/">
-      <span class="emoji">🚗</span>
-      <h2>Jump the Car</h2>
-      <p>Juego educativo para niños: ¡salta los obstáculos y llega a la meta!</p>
-      <span class="badge">Educativo · PWA</span>
+    <a class="card" href="./burbujas/" data-kind="Ingenio" data-description="Apunta, rebota y une tres burbujas del mismo color."
+       style="--pop:#c64bb4;--deep:#572b9e">
+      <figure><img alt="" src="covers/burbujas.svg"></figure>Burbujas
     </a>
-
-    <a class="card card--world" href="https://cmlozanos.github.io/world-of-joy/">
-      <span class="emoji">🌍</span>
-      <h2>World of Joy</h2>
-      <p>Explora el mundo abierto, forma palabras y conduce en modo racing.</p>
-      <span class="badge">Aventura · PWA</span>
+    <a class="card" href="https://cmlozanos.github.io/home/animal-quiz/" data-kind="Aprender" data-description="¿Qué animal se esconde en la imagen?"
+       style="--pop:#e49443;--deep:#983942">
+      <figure><img alt="" src="covers/animal-quiz.svg"></figure>Quiz de Animales
     </a>
-
-    <a class="card card--chef" href="./little-chef-academy/">
-      <span class="emoji">👩‍🍳</span>
-      <h2>Little Chef Academy</h2>
-      <p>Aprende palabras, números y colores preparando recetas felices.</p>
-      <span class="badge">Educativo · Idiomas</span>
+    <a class="card" href="https://cmlozanos.github.io/home/nitro-highway/" data-kind="Carreras" data-description="Acelera por la autopista y esquiva el tráfico."
+       style="--pop:#ed5246;--deep:#612c69">
+      <figure><img alt="" src="covers/nitro-highway.svg"></figure>Turbo Horizonte
     </a>
-
+    <a class="card" href="https://cmlozanos.github.io/home/pocket-karts/" data-kind="Carreras" data-description="Toma las curvas y llega a la meta en tu kart."
+       style="--pop:#258bee;--deep:#103483">
+      <figure><img alt="" src="covers/pocket-karts.svg"></figure>Mini Karts
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/pulse-path/" data-kind="Aventura" data-description="Calcula el salto y sigue el camino de luces."
+       style="--pop:#8a50f3;--deep:#302993">
+      <figure><img alt="" src="covers/pulse-path.svg"></figure>Salto Neón
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/turbo-loop-legends/" data-kind="Carreras" data-description="Domina los bucles y supera cada circuito."
+       style="--pop:#fe803e;--deep:#b72a5d">
+      <figure><img alt="" src="covers/turbo-loop-legends.svg"></figure>Turbo Loop Legends
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/fruit-splash/" data-kind="Aventura" data-description="Corta la fruta antes de que caiga."
+       style="--pop:#f24273;--deep:#912349">
+      <figure><img alt="" src="covers/fruit-splash.svg"></figure>Fruit Splash
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/orbit-lab/" data-kind="Ingenio" data-description="Experimenta con el movimiento de los planetas."
+       style="--pop:#534aea;--deep:#202d81">
+      <figure><img alt="" src="covers/orbit-lab.svg"></figure>Órbita
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/memory-garden/" data-kind="Ingenio" data-description="Encuentra las parejas escondidas en el jardín."
+       style="--pop:#50ad81;--deep:#15404d">
+      <figure><img alt="" src="covers/memory-garden.svg"></figure>Jardín de parejas
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/shape-studio/" data-kind="Aprender" data-description="Explora las formas y combina sus colores."
+       style="--pop:#3688ec;--deep:#125aa3">
+      <figure><img alt="" src="covers/shape-studio.svg"></figure>Taller de formas
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/little-atelier/" data-kind="Crear" data-description="Elige tus colores y crea tu propio dibujo."
+       style="--pop:#db59a7;--deep:#652762">
+      <figure><img alt="" src="covers/little-atelier.svg"></figure>Pequeño Atelier
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/home/maze-meadow/" data-kind="Ingenio" data-description="Encuentra la salida entre los caminos del jardín."
+       style="--pop:#7db946;--deep:#146064">
+      <figure><img alt="" src="covers/maze-meadow.svg"></figure>El jardín de los caminos
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/banana-party/" data-kind="Aventura" data-description="Sube la montaña y recoge los plátanos."
+       style="--pop:#ef9b2d;--deep:#8d381d">
+      <figure><img alt="" src="covers/banana-party.svg"></figure>Banana Party
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/fancy-jumping-car/" data-kind="Carreras" data-description="Elige piloto y compite en carreras en 3D."
+       style="--pop:#1ac7cb;--deep:#105297">
+      <figure><img alt="" src="covers/fancy-jumping-car.svg"></figure>Super Kart Racing
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/jump-the-car/" data-kind="Carreras" data-description="Salta los obstáculos y alcanza la meta."
+       style="--pop:#ff7243;--deep:#aa245d">
+      <figure><img alt="" src="covers/jump-the-car.svg"></figure>Jump the Car
+    </a>
+    <a class="card" href="https://cmlozanos.github.io/world-of-joy/" data-kind="Aventura" data-description="Explora el mundo, forma palabras y conduce."
+       style="--pop:#4d9df3;--deep:#254791">
+      <figure><img alt="" src="covers/world-of-joy.svg"></figure>World of Joy
+    </a>
+    <a class="card" href="./little-chef-academy/" data-kind="Aprender" data-description="Prepara recetas con palabras, números y colores."
+       style="--pop:#ee7046;--deep:#9e3e69">
+      <figure><img alt="" src="covers/little-chef-academy.svg"></figure>Little Chef Academy
+    </a>
   </main>
 
   <script src="./learning-profile.js?v=20260928-4"></script>
@@ -263,5 +153,7 @@ html.family-v2 body{background:var(--family-page);color:var(--family-ink)}html.f
 }());
 
   </script>
-<script src="family-v2/family.js?v=2.0.0" data-game="games-catalogue" defer></script></body>
+<script src="family-v2/family.js?v=2.0.0" data-game="games-catalogue" defer></script>
+<script src="tv.js?v=3.0.0" defer></script>
+</body>
 </html>

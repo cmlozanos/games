@@ -42,3 +42,35 @@ test('Chef: Chrome95 layout, challenge, pause and isolated offline cache',async(
   await expect(page.locator('[data-mode="count"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('catalogue selection, filters, keyboard, home and adult guard',async({page})=>{
+  await page.goto('/');
+  const cards=page.locator('main a:visible');
+  const play=page.locator('#play');
+  await expect(cards).toHaveCount(19);
+  await expect(page.locator('a[href*="apex-rush"]')).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveText('Cole Aventura');
+  for(let i=1;i<19;i++){
+    const card=cards.nth(i);
+    await card.tap();
+    await expect(play).toHaveJSProperty('href',await card.evaluate(a=>a.href));
+    await expect(page.locator('h1')).toHaveText((await card.textContent()).trim());
+    await expect(page.locator('#art img')).toHaveAttribute('src',await card.evaluate(a=>a.querySelector('img').src));
+  }
+  for(const [category,n] of Object.entries({Carreras:5,Aventura:4,Ingenio:5,Aprender:4,Crear:1})){
+    await page.getByRole('button',{name:category,exact:true}).tap();
+    await expect(cards).toHaveCount(n);
+    await expect(page.locator('#kind')).toHaveText(category);
+  }
+  await page.locator('#home').tap();
+  await expect(cards).toHaveCount(19);
+  await cards.first().press('ArrowRight');
+  await expect(page.locator('h1')).toHaveText('Buscaminas');
+  await page.locator('#adults').tap();
+  await page.locator('#answer').fill('0');
+  await page.locator('#answer').press('Enter');
+  await expect(page.locator('#profile-toggle')).toBeHidden();
+  await page.locator('#close').tap();
+  await play.tap();
+  await expect(page).toHaveURL(/\/buscaminas\/$/);
+});
