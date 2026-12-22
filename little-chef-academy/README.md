@@ -39,3 +39,11 @@ Run `make check` for syntax and offline asset checks; the parent repository's
 `make test` runs browser integration checks.
 
 V2 mechanics corrections: required item on an inaccessible rear position moved to side corridor; completion updates final HUD before summary, pending summaries cancel on Home, and retry restores chef position/feedback/cooldown/pause label. `make test-playability` passes40native rounds/five modes using real key-input simulation, without teleport or forcing victory. It is a simulation/DOM proof, not a physical child's usability assessment.
+
+### Touch and graphics regression (local)
+
+Run from this directory with the catalogue's Playwright and Chromium installed:
+
+- `make check`: syntax, assets, input cleanup and deterministic movement/cooldown at 10, 15, 20, 30 and 60 FPS, including bounded recovery and obstacle collision.
+- `make test-playability`: the 40-round keyboard mechanics fixture described above.
+- `make test-touch`: a loopback server and isolated Chromium profiles. Swipes to the last mission at 740×360, 800×480 and 768×1024; checks 44 CSS px hit targets, pause, taps, two fingers, ten holds with drift and restarts across five modes, cancellation, WebGL loss/restoration, unavailable WebGL and offline start with FamilyV2. The movement probe is appended only to the test response; offline uses the original files. Chromium touch emulation and SwiftShader exercise the running renderer, not a physical tablet or a hardware FPS benchmark.

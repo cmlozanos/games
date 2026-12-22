@@ -4,6 +4,7 @@ icons:
 	node tools/icons.cjs
 
 check:
+	node --check tools/touch.cjs
 	node --check src/main.js
 	node --check learning-gate.js
 	node --check sw.js
@@ -25,7 +26,12 @@ stop:
 help:
 	@echo "Little Chef Academy"
 	@echo "  make serve PORT=$(PORT) HOST=$(HOST)"
+	@echo "  make check | test-playability | test-touch"
 
 .PHONY: test-playability
 test-playability:
 	node tools/playability.cjs
+
+.PHONY: test-touch
+test-touch:
+	node tools/touch.cjs

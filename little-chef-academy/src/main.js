@@ -13,7 +13,7 @@
 }());
 
 import * as THREE from 'three';
-import { translate } from './locales.js';
+import { translate } from './locales.js?v=2.0.0-r4';
 import { COLORS, INGREDIENTS, RECIPES } from './recipes.js';
 
 const STORAGE_KEY = 'littleChefAcademyState';
@@ -107,29 +107,72 @@ const gameTimers = LearningGate.createTimers();
 let summaryTimer;
 let educationLocked = true;
 const activeAudio = new Set();
+const pointers = new Map();
+const taps = new Set();
+const graphicsNotice = document.getElementById('graphics-notice');
+let graphicsLost = false;
+let redraw = true;
+
+function clearInput() {
+  state.keys.clear();
+  pointers.clear();
+  taps.clear();
+}
+
+function suspendGame() {
+  gameTimers.pause();
+  clearInput();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  activeAudio.forEach(context => context.close().catch(() => {}));
+  activeAudio.clear();
+}
+
+function resumeGame() {
+  clock.getDelta();
+  if (!familyFrozen && !educationLocked && !graphicsLost) gameTimers.resume();
+}
+
 const educationGate = LearningGate.mount({
   gameId: 'little-chef-academy',
   onLock() {
     educationLocked = true;
-    gameTimers.pause();
-    state.keys.clear();
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    activeAudio.forEach(context => context.close().catch(() => {}));
-    activeAudio.clear();
+    suspendGame();
   },
   onUnlock() {
-    clock.getDelta();
     educationLocked = false;
-    if(!familyFrozen)gameTimers.resume();
+    resumeGame();
   }
 });
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
-renderer.shadowMap.enabled = false;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+function createRenderer() {
+  try {
+    const view = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
+    view.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+    view.shadowMap.enabled = false;
+    view.shadowMap.type = THREE.PCFSoftShadowMap;
+    view.toneMapping = THREE.ACESFilmicToneMapping;
+    view.toneMappingExposure = 1.08;
+    return view;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+const renderer = createRenderer();
+function setGraphicsLost(lost) {
+  graphicsLost = lost;
+  modeCards.forEach(card => { card.disabled = lost; });
+  nextButton.disabled = lost;
+  graphicsNotice.hidden = !lost;
+  if (lost) {
+    suspendGame();
+    document.getElementById('graphics-message').textContent = t(renderer ? 'graphicsLost' : 'graphicsUnavailable');
+  } else {
+    resizeRenderer();
+    resumeGame();
+  }
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xfff1d6);
@@ -161,16 +204,26 @@ languageSelect.value = state.locale;
 applyTranslations();
 bindEvents();
 updateCharacterSelection();
-resizeRenderer();
-renderer.setAnimationLoop(loop);
+document.getElementById('graphics-retry').addEventListener('click', () => location.reload());
+if (renderer) {
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    setGraphicsLost(true);
+  });
+  canvas.addEventListener('webglcontextrestored', () => setGraphicsLost(false));
+  renderer.setAnimationLoop(loop);
+} else {
+  setGraphicsLost(true);
+}
 
 function bindEvents() {
   window.addEventListener('resize', resizeRenderer);
-  window.addEventListener('blur', () => state.keys.clear());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) state.keys.clear(); });
+  window.addEventListener('blur', clearInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
 
   window.addEventListener('keydown', (event) => {
     if(event.composedPath&&event.composedPath().some(node=>node.tagName==='FAMILY-V2-SHELL'))return;
+    if (gameScreen.hidden || state.paused || state.completed || educationLocked || familyFrozen || graphicsLost) return;
     const key = event.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '].includes(key)) {
       event.preventDefault();
@@ -205,6 +258,8 @@ function bindEvents() {
   });
 
   pauseButton.addEventListener('click', () => {
+    clearInput();
+    clock.getDelta();
     state.paused = !state.paused;
     pauseButton.textContent = state.paused ? t('resume') : t('pause');
   });
@@ -222,18 +277,22 @@ function bindEvents() {
 
   touchButtons.forEach((button) => {
     const direction = button.dataset.direction;
-    const start = (event) => {
+    button.addEventListener('pointerdown', event => {
+      if (state.paused || state.completed || educationLocked || familyFrozen || graphicsLost) return;
       event.preventDefault();
-      state.keys.add(direction);
+      button.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { direction, sampled: false });
+    });
+    const end = event => {
+      const held = pointers.get(event.pointerId);
+      if (!held) return;
+      // A complete tap can land between two animation frames. Never replay a cancellation.
+      if (event.type === 'pointerup' && !held.sampled) taps.add(held.direction);
+      pointers.delete(event.pointerId);
     };
-    const end = (event) => {
-      event.preventDefault();
-      state.keys.delete(direction);
-    };
-    button.addEventListener('pointerdown', start);
     button.addEventListener('pointerup', end);
     button.addEventListener('pointercancel', end);
-    button.addEventListener('pointerleave', end);
+    button.addEventListener('lostpointercapture', end);
   });
 }
 
@@ -263,6 +322,7 @@ function rebuildChef() {
   const z = state.player.z;
   const rotation = chef.rotation.y;
   world.remove(chef);
+  disposeObject(chef);
   chef = createChef();
   chef.position.set(x, 0, z);
   chef.rotation.y = rotation;
@@ -271,6 +331,7 @@ function rebuildChef() {
 
 function startRound() {
   gameTimers.clear(summaryTimer);
+  clock.getDelta();
   familyRoundId++;
   state.completed = false;
   state.collectedCount = 0;
@@ -279,7 +340,7 @@ function startRound() {
   state.feedback = '';
   feedbackLabel.textContent = '';
   state.collectionCooldown = 0;
-  state.keys.clear();
+  clearInput();
   state.player.x = 0;
   state.player.z = 8.5;
   chef.position.set(0, 0, 8.5);
@@ -307,7 +368,7 @@ function showMenu() {
   gameTimers.clear(summaryTimer);
   document.body.classList.remove('is-playing');
   state.paused = false;
-  state.keys.clear();
+  clearInput();
   menuScreen.hidden = false;
   gameScreen.hidden = true;
   summaryScreen.hidden = true;
@@ -315,27 +376,34 @@ function showMenu() {
 
 function loop() {
   educationGate.check();
-  if (educationLocked || familyFrozen || document.hidden) { clock.getDelta(); return; }
-  const delta = Math.min(clock.getDelta(), 0.033);
-  const elapsed = clock.elapsedTime;
+  const delta = Math.min(clock.getDelta(), 0.15);
+  if (educationLocked || familyFrozen || document.hidden || graphicsLost || gameScreen.hidden) return;
+  if ((state.paused || state.completed) && !redraw) return;
 
-  if (!state.paused && !state.completed && !gameScreen.hidden) {
-    state.collectionCooldown = Math.max(0, state.collectionCooldown - delta);
-    updatePlayer(delta, elapsed);
-    updateItems(elapsed);
+  if (!state.paused && !state.completed) {
+    // Bound catch-up to five collision checks; never replay a long suspension.
+    let remaining = delta;
+    while (remaining > 0 && !state.completed) {
+      const step = Math.min(remaining, 0.033);
+      state.collectionCooldown = Math.max(0, state.collectionCooldown - step);
+      updatePlayer(step, clock.elapsedTime);
+      taps.clear();
+      checkCollections();
+      remaining -= step;
+    }
+    updateItems(clock.elapsedTime);
     updateParticles(delta);
     updateTosses(delta);
-    updateSteam(elapsed);
-    checkCollections();
-  } else {
-    updateSteam(elapsed);
+    updateSteam(clock.elapsedTime);
+    updateCamera(delta);
   }
-
-  updateCamera(delta);
   renderer.render(scene, camera);
+  redraw = false;
 }
 
 function resizeRenderer() {
+  if (!renderer || graphicsLost || gameScreen.hidden) return;
+  redraw = true;
   const width = canvas.clientWidth || 960;
   const height = canvas.clientHeight || 620;
   renderer.setSize(width, height, false);
@@ -344,6 +412,7 @@ function resizeRenderer() {
 }
 
 function updatePlayer(delta, elapsed) {
+  for (const held of pointers.values()) held.sampled = true;
   const up = hasInput('arrowup', 'w', 'up');
   const down = hasInput('arrowdown', 's', 'down');
   const left = hasInput('arrowleft', 'a', 'left');
@@ -508,6 +577,7 @@ function collectItem(entry, position) {
 function completeRound() {
   if(state.completed)return;
   if(window.FamilyV2)FamilyV2.award('recipe-'+familyRoundId,1);
+  clearInput();
   state.completed = true;
   state.stars += 3;
   updateHud();
@@ -829,6 +899,7 @@ function buildLighting() {
 }
 
 function applyNativeAppearance() {
+  redraw = true;
   const dark = window.FamilyV2 && FamilyV2.theme ? FamilyV2.theme() === 'dark' : document.documentElement.dataset.familyTheme === 'dark';
   scene.background.set(dark ? 0x17283d : 0xfff1d6);
   materials.wall.color.set(dark ? 0x647486 : 0xfff4df);
@@ -1228,6 +1299,7 @@ function disposeObject(root) {
     if (object.geometry) object.geometry.dispose();
     const materialsToDispose = Array.isArray(object.material) ? object.material : [object.material];
     materialsToDispose.filter(Boolean).forEach((material) => {
+      if (Object.values(materials).includes(material)) return;
       if (material.map) material.map.dispose();
       material.dispose();
     });
@@ -1447,7 +1519,7 @@ function speakCurrentInstruction() {
 }
 
 function speak(message) {
-  if (educationLocked || familyFrozen || document.hidden || !state.soundEnabled || !('speechSynthesis' in window) || !message) return;
+  if (educationLocked || familyFrozen || graphicsLost || document.hidden || !state.soundEnabled || !('speechSynthesis' in window) || !message) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(message);
   utterance.lang = state.locale === 'es' ? 'es-ES' : 'en-US';
@@ -1457,7 +1529,7 @@ function speak(message) {
 }
 
 function playTone(frequency, duration, type) {
-  if (educationLocked || familyFrozen || document.hidden || !state.soundEnabled) return;
+  if (educationLocked || familyFrozen || graphicsLost || document.hidden || !state.soundEnabled) return;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) return;
   const audioContext = new AudioContext();
@@ -1509,7 +1581,8 @@ function t(key, replacements) {
 }
 
 function hasInput(...keys) {
-  return keys.some((key) => state.keys.has(key));
+  for (const held of pointers.values()) if (keys.includes(held.direction)) return true;
+  return keys.some(key => state.keys.has(key) || taps.has(key));
 }
 
 function saveState() {
@@ -1542,7 +1615,19 @@ function clamp(value, min, max) {
 
 function registerFamilyV2() {
   if(!window.FamilyV2)return;
-  FamilyV2.register({home(){showMenu();},pause(){familyWasPaused=state.paused;familyFrozen=true;state.keys.clear();gameTimers.pause();activeAudio.forEach(ctx=>ctx.close().catch(()=>{}));activeAudio.clear();if(window.speechSynthesis)speechSynthesis.cancel();},resume(){familyFrozen=false;state.paused=familyWasPaused;clock.getDelta();if(!educationLocked)gameTimers.resume();}});
+  FamilyV2.register({
+    home: showMenu,
+    pause() {
+      familyWasPaused = state.paused;
+      familyFrozen = true;
+      suspendGame();
+    },
+    resume() {
+      familyFrozen = false;
+      state.paused = familyWasPaused;
+      resumeGame();
+    }
+  });
   FamilyV2.fontReady.then(()=>{scene.traverse(node => { if(node.userData.refreshText) node.userData.refreshText(); });});
 }
 document.addEventListener('DOMContentLoaded',registerFamilyV2);registerFamilyV2();

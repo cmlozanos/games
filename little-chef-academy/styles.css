@@ -1032,3 +1032,78 @@ html[data-family-theme=dark] #game-screen .instruction-card,
 html[data-family-theme=dark] #game-screen .hint-bar { background: #24334b; border-color: #71829b; color: #edf2ff; }
 html[data-family-theme=dark] #game-screen #instruction-label { color: #ffd3a3; }
 html[data-family-theme=dark] .mode-button { background: linear-gradient(180deg, #34445b, #26364b); }
+
+/* One scroll owner per screen, including browsers without dynamic viewport units. */
+body { overflow: hidden; }
+#menu-screen {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+#summary-screen {
+  height: var(--family-height, 100vh);
+  min-height: 0;
+  overflow-y: auto;
+  grid-template-rows: max-content;
+  align-content: safe center;
+  padding-top: 64px;
+}
+.summary-actions { flex-wrap: wrap; }
+#app-shell button, button[data-family-setting], #language-select, .home-link, #graphics-retry, #learning-gate .gate-card button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.home-link { display: inline-flex; align-items: center; }
+#game-screen {
+  height: var(--family-height, 100vh);
+  min-height: 0;
+}
+#game-screen #game-canvas { height: 100%; }
+#game-screen .game-hud, #game-screen .instruction-card { backdrop-filter: none; }
+@media (max-width: 940px) and (orientation: landscape) {
+  #game-screen .instruction-card { grid-template-columns: 1fr; }
+}
+#game-screen .touch-controls { touch-action: none; justify-items: center; }
+#game-screen .touch-controls > div { display: flex; gap: 0.35rem; }
+#game-screen .touch-controls button { touch-action: none; }
+@media (any-pointer: coarse), (max-width: 780px) {
+  #game-screen .touch-controls { display: grid; }
+  #game-screen .hint-bar { display: none; }
+  #game-screen .touch-controls button { width: 52px; height: 52px; }
+}
+@media (any-pointer: coarse) and (min-width: 941px) {
+  #game-screen .instruction-card {
+    left: 12px;
+    width: min(920px, calc(100vw - 210px));
+    transform: none;
+  }
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  #game-screen { display: flex; flex-direction: column; padding: 0.7rem; }
+  #game-screen .game-hud, #game-screen .instruction-card {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    transform: none;
+    flex: none;
+  }
+}
+#graphics-notice {
+  position: fixed;
+  z-index: 40;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(28rem, 94vw);
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--family-panel, white);
+  color: var(--family-ink, #233e61);
+  text-align: center;
+}
+#graphics-retry { display: block; margin: 0.75rem auto 0; }
