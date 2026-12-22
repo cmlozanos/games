@@ -1,4 +1,4 @@
-const CACHE_NAME = 'little-chef-academy-v2.0.0-refinement5';
+const CACHE_NAME = 'little-chef-academy-v2.0.0-refinement6';
 const ASSETS = ['./family-v2/family.js?v=2.0.0-r4','./family-v2/family.css?v=2.0.0','./family-v2/playwrite-es.ttf','./family-v2/OFL.txt',
   './',
   './index.html',
@@ -22,7 +22,9 @@ const ASSETS = ['./family-v2/family.js?v=2.0.0-r4','./family-v2/family.css?v=2.0
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map(path =>
+      path === './' || path === './index.html' ? new Request(path, {cache: 'reload'}) : path
+    )))
   );
   self.skipWaiting();
 });
@@ -31,9 +33,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
       keys.filter((key) => key.startsWith('little-chef-academy-') && key !== CACHE_NAME).map((key) => caches.delete(key))
-    ))
+    )).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -44,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
 
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).then(response => { if(!response.ok) throw new Error('Navigation unavailable'); return response; }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match('./index.html'))));
+    event.respondWith(fetch(event.request, {cache: 'no-cache'}).then(response => { if(!response.ok) throw new Error('Navigation unavailable'); return response; }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match('./index.html'))));
     return;
   }
   if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname.endsWith('.html')) {
