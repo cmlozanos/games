@@ -47,3 +47,9 @@ Run from this directory with the catalogue's Playwright and Chromium installed:
 - `make check`: syntax, assets, input cleanup and deterministic movement/cooldown at 10, 15, 20, 30 and 60 FPS, including bounded recovery and obstacle collision.
 - `make test-playability`: the 40-round keyboard mechanics fixture described above.
 - `make test-touch`: a loopback server and isolated Chromium profiles. Swipes to the last mission at 740×360, 800×480 and 768×1024; checks 44 CSS px hit targets, pause, taps, two fingers, ten holds with drift and restarts across five modes, cancellation, WebGL loss/restoration, unavailable WebGL and offline start with FamilyV2. The movement probe is appended only to the test response; offline uses the original files. Chromium touch emulation and SwiftShader exercise the running renderer, not a physical tablet or a hardware FPS benchmark.
+
+### Kitchen graphics · refinement5
+
+The Three.js r160 scene uses one painted, two-triangle floor with contact shadows generated from the collision boxes. Cabinet fronts and tile relief are painted once at startup. The chef uses indexed, vertex-coloured rigid parts with animated shoulders and hips. The three local WebP portraits show the same model and palettes. Collectibles use original canvas illustrations (`src/food.js`) or Playwrite ES for letters. A flat colour marker replaces each illuminated volume. No extra network service, WebGL 2 requirement or second renderer. Existing progress, challenges and controls remain local.
+
+For comparison on Galaxy and Lenovo, use the same browser orientation, visible dimensions, recipe and route. Check entry, first and last missions, direction holds, simultaneous directions, pause, Home, retry, and offline reopening. Record frame intervals (median and p95) and touch response at the start and after ten minutes. The desktop render budget in `../tests/native-refinement.spec.cjs` is not a measurement of either tablet.

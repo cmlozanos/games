@@ -24,7 +24,7 @@ async function open(page,game){
   if(game==='little-chef-academy')await page.route('**/src/main.js*',async route=>{
     let source=await (await route.fetch()).text();
     if(process.env.NATIVE_BASELINE)source=execFileSync('git',['show','HEAD:little-chef-academy/src/main.js'],{encoding:'utf8'});
-    await route.fulfill({contentType:'text/javascript',body:source+`\nwindow.__nativeChef={read(){return {background:scene.background.getHexString(),wall:materials.wall.color.getHexString(),steam:steam.visible,items:state.itemMeshes.map(e=>({y:e.group.position.y,r:e.group.rotation.y})),player:{...state.player},calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,aa:renderer.getContext().getContextAttributes().antialias,shadows:renderer.shadowMap.enabled,tiles:world.children.filter(n=>n.isInstancedMesh).map(n=>n.count),particles:state.particles.length,tosses:state.tosses.length};}};`});
+    await route.fulfill({contentType:'text/javascript',body:source+`\nwindow.__nativeChef={read(){return {background:scene.background.getHexString(),wall:materials.wall.color.getHexString(),steam:steam.visible,items:state.itemMeshes.map(e=>({y:e.group.position.y,r:e.group.rotation.y})),player:{...state.player},calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,aa:renderer.getContext().getContextAttributes().antialias,shadows:renderer.shadowMap.enabled,floor:[floor.geometry.index.count,floor.material.map.image.width],lights:scene.getObjectsByProperty("isPointLight",true).length,particles:state.particles.length,tosses:state.tosses.length};}};`});
   });
   await page.goto(game+'/?test=1');await solveGate(page);
   await page.evaluate(()=>FamilyV2.fontReady);
@@ -48,8 +48,9 @@ for(const viewport of [{width:1024,height:768},{width:960,height:540}]){
       const before=await page.evaluate(()=>__nativeChef.read());
       await page.waitForTimeout(150);const after=await page.evaluate(()=>__nativeChef.read());
       expect(after.items).toEqual(before.items);expect(after.steam).toBe(false);
-      expect(after.tiles).toEqual([330,330]);expect(after.aa).toBe(false);expect(after.shadows).toBe(false);
-      expect(after.calls).toBeLessThan(250);
+      expect(after.floor).toEqual([6,1024]);expect(after.lights).toBe(1);expect(after.aa).toBe(false);expect(after.shadows).toBe(false);
+      expect(after.calls).toBeLessThan(170);
+      expect(after.triangles).toBeLessThan(30000);
       const labels=await page.evaluate(()=>__nativeFonts.filter(n=>/[A-Za-z0-9]/.test(n.text)));
       expect(labels.length).toBeGreaterThan(0);expect(labels.every(n=>n.font.includes('Family School'))).toBe(true);
       await page.keyboard.down('ArrowRight');await page.waitForTimeout(200);await page.keyboard.up('ArrowRight');

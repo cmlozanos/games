@@ -13,7 +13,10 @@
 }());
 
 import * as THREE from 'three';
-import { translate } from './locales.js?v=2.0.0-r4';
+import { buildChef } from './chef.js';
+import { drawFood } from './food.js';
+import { kitchenFloor, cabinetMaterial, counterTop, backsplash } from './kitchen.js';
+import { translate } from './locales.js?v=2.0.0-r5';
 import { COLORS, INGREDIENTS, RECIPES } from './recipes.js';
 
 const STORAGE_KEY = 'littleChefAcademyState';
@@ -195,6 +198,8 @@ const steam = createSteamParticles();
 world.add(chef, pot, steam);
 
 buildKitchen();
+const floor = kitchenFloor(obstacleBoxes);
+world.add(floor);
 buildDecorations();
 buildLighting();
 applyNativeAppearance();
@@ -344,7 +349,8 @@ function startRound() {
   state.player.x = 0;
   state.player.z = 8.5;
   chef.position.set(0, 0, 8.5);
-  clearItems();
+  chef.rotation.y = state.player.face = 0;
+  updateCamera(1);
   state.items = createRoundItems(getCurrentRecipe());
   createItemMeshes();
   updateHud();
@@ -378,7 +384,8 @@ function loop() {
   educationGate.check();
   const delta = Math.min(clock.getDelta(), 0.15);
   if (educationLocked || familyFrozen || document.hidden || graphicsLost || gameScreen.hidden) return;
-  if ((state.paused || state.completed) && !redraw) return;
+  const celebrating = state.completed && (state.tosses.length || state.particles.length);
+  if ((state.paused || (state.completed && !celebrating)) && !redraw) return;
 
   if (!state.paused && !state.completed) {
     // Bound catch-up to five collision checks; never replay a long suspension.
@@ -396,6 +403,12 @@ function loop() {
     updateTosses(delta);
     updateSteam(clock.elapsedTime);
     updateCamera(delta);
+  } else if (celebrating && !state.paused) {
+    updateParticles(delta);
+    updateTosses(delta);
+    const lift = Math.sin((state.tosses[0]?.progress ?? 0) * Math.PI);
+    chef.userData.leftArm.rotation.x = -2.6 * lift;
+    chef.userData.rightArm.rotation.x = -2.6 * lift;
   }
   renderer.render(scene, camera);
   redraw = false;
@@ -462,16 +475,15 @@ function decorativeMotionAllowed() {
 }
 
 function updateItems(elapsed) {
-  if (!decorativeMotionAllowed()) return;
+  const motion = decorativeMotionAllowed();
   state.itemMeshes.forEach((entry, index) => {
     if (entry.item.collected) return;
     const bob = Math.sin(elapsed * 2.4 + index) * 0.12;
-    entry.group.position.y = entry.baseY + bob;
-    entry.group.rotation.y += 0.012;
-    entry.ring.rotation.z -= 0.028;
-    entry.beam.material.opacity = 0.2 + Math.sin(elapsed * 4 + index) * 0.08;
-    entry.arrow.position.y = 1.55 + Math.sin(elapsed * 3.2 + index) * 0.16;
-    entry.arrow.material.opacity = 0.82 + Math.sin(elapsed * 5 + index) * 0.12;
+    // Lift clues clear of the toque when the chef walks beneath them.
+    const dx = entry.item.x - state.player.x;
+    const dz = entry.item.z - state.player.z;
+    const near = Math.max(0, 1 - Math.abs(dx) / 1.8);
+    entry.label.position.y = (motion ? bob : 0) + near * Math.max(0, 3.2 - Math.abs(dz) * 1.05);
   });
 }
 
@@ -498,23 +510,25 @@ function updateTosses(delta) {
     const curved = toss.start.clone().lerp(toss.target, toss.progress);
     curved.y += Math.sin(toss.progress * Math.PI) * 1.3;
     toss.mesh.position.copy(curved);
-    toss.mesh.rotation.y += delta * 8;
+    toss.mesh.material.rotation += delta * 5;
     toss.mesh.material.opacity = 0.85 * (1 - Math.max(0, toss.progress - 0.72) / 0.28);
   }
 
   state.tosses = state.tosses.filter((toss) => {
     if (toss.progress < 1) return true;
     particleLayer.remove(toss.mesh);
-    toss.mesh.geometry.dispose();
     toss.mesh.material.dispose();
     return false;
   });
 }
 
+const cameraTarget = new THREE.Vector3();
 function updateCamera(delta) {
-  const target = new THREE.Vector3(state.player.x * 0.28, 8.5, state.player.z + 11.5);
-  camera.position.lerp(target, Math.min(delta * 2.3, 1));
-  camera.lookAt(state.player.x * 0.2, 0.5, state.player.z - 1.5);
+  const x = state.player.x * (camera.aspect < 1 ? 0.96 : 0.82);
+  const z = Math.max(-4, state.player.z);
+  cameraTarget.set(x, 10.5, z + 9.6);
+  camera.position.lerp(cameraTarget, Math.min(1, delta * 6));
+  camera.lookAt(x, 0.7, z - (camera.aspect < 1 ? 3 : 4.6));
 }
 
 function updateSteam(elapsed) {
@@ -562,7 +576,7 @@ function collectItem(entry, position) {
   if (state.mode === 'recipe') state.collectedIngredientIds.add(item.id);
   hideItemMesh(item);
   spawnSparkles(position, expected.color);
-  tossToPot(position, expected.color);
+  tossToPot(position, entry.label);
   showFeedback(pickMessage('correctMessages'), '#16a34a');
   playTone(620 + state.collectedCount * 45, 0.16, 'sine');
 
@@ -626,42 +640,23 @@ function createMaterials() {
   const woodMap = new THREE.CanvasTexture(grain);
   woodMap.colorSpace = THREE.SRGBColorSpace;
   return {
-    floorA: new THREE.MeshStandardMaterial({ color: 0xffd8a8, roughness: 0.72 }),
-    floorB: new THREE.MeshStandardMaterial({ color: 0xfebf73, roughness: 0.72 }),
-    wall: new THREE.MeshStandardMaterial({ color: 0xfff4df, roughness: 0.9 }),
+    cabinets: cabinetMaterial(2),
+    drawer: cabinetMaterial(1),
+    longCabinets: cabinetMaterial(12),
+    sideCabinets: cabinetMaterial(6),
+    wall: backsplash(),
     wood: new THREE.MeshStandardMaterial({ color: 0xa9784f, map: woodMap, roughness: 0.58 }),
     woodLight: new THREE.MeshStandardMaterial({ color: 0xe7bf88, map: woodMap, roughness: 0.55 }),
     counter: new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.38 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.35, roughness: 0.28 }),
     glass: new THREE.MeshStandardMaterial({ color: 0xb8d9df, roughness: 0.24, metalness: 0.18 }),
-    chefBlue: new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.52 }),
-    mascotShirt: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.48 }),
     mascotCap: new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5 }),
-    mascotScarf: new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.5 }),
-    mascotShoe: new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.5 }),
-    mascotGold: new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.2, roughness: 0.3 }),
-    chefSkin: new THREE.MeshStandardMaterial({ color: 0xf7c59f, roughness: 0.55 }),
     chefWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 })
   };
 }
 
 function buildKitchen() {
-  // The same 660 floor tiles, batched by finish instead of 660 draw calls.
-  const tileGeometry = new THREE.BoxGeometry(0.98, 0.04, 0.98);
-  const matrix = new THREE.Matrix4();
-  [materials.floorA, materials.floorB].forEach((material, parity) => {
-    const tiles = new THREE.InstancedMesh(tileGeometry, material, 330);
-    let index = 0;
-    for (let x = -15; x < 15; x++) for (let z = -11; z < 11; z++) {
-      if (Math.abs((x + z) % 2) !== parity) continue;
-      matrix.makeTranslation(x + 0.5, -0.02, z + 0.5);
-      tiles.setMatrixAt(index++, matrix);
-    }
-    tiles.instanceMatrix.needsUpdate = true;
-    world.add(tiles);
-  });
-
   // Back wall
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(30, 5.5, 0.25), materials.wall);
   backWall.position.set(0, 2.75, -10.15);
@@ -670,7 +665,8 @@ function buildKitchen() {
   addObstacleBox(0, -10.15, 30, 0.3, 0.12);
 
   // Left wall
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.5, 22), materials.wall);
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(22, 5.5, 0.25), materials.wall);
+  leftWall.rotation.y = Math.PI / 2;
   leftWall.position.set(-14.15, 2.75, 0);
   leftWall.receiveShadow = true;
   world.add(leftWall);
@@ -692,14 +688,14 @@ function buildKitchen() {
   createCounter(12.4, -2.5, 1.0, 13);
 
   // Pantry divider — creates a sheltered alcove on the back left
-  const pantryDiv = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 0.3), materials.wood);
+  const pantryDiv = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 0.3), materials.cabinets);
   pantryDiv.position.set(-9.8, 1.2, -5.5);
   pantryDiv.castShadow = true;
   world.add(pantryDiv);
   addObstacleBox(-9.8, -5.5, 4.8, 0.4, 0.18);
 
   // Prep area divider — symmetrical on the right
-  const prepDiv = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 0.3), materials.wood);
+  const prepDiv = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 0.3), materials.cabinets);
   prepDiv.position.set(9.8, 1.2, -5.5);
   prepDiv.castShadow = true;
   world.add(prepDiv);
@@ -717,14 +713,14 @@ function buildKitchen() {
 }
 
 function createSmallIsland(x, z) {
-  const island = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 1.4), materials.woodLight);
+  const island = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 1.4), materials.drawer);
   island.position.set(x, 0.45, z);
   island.castShadow = true;
   island.receiveShadow = true;
   world.add(island);
 
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 1.6), materials.counter);
-  top.position.set(x, 1.0, z);
+  const top = counterTop(2.4, 1.6, materials.counter);
+  top.position.set(x, 0.95, z);
   top.castShadow = true;
   world.add(top);
 
@@ -732,7 +728,10 @@ function createSmallIsland(x, z) {
 }
 
 function createCounter(x, z, width, depth) {
-  const base = new THREE.Mesh(new THREE.BoxGeometry(width, 0.95, depth), materials.wood);
+  const side = depth > width;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(Math.max(width, depth), 0.95, Math.min(width, depth)),
+    side ? materials.sideCabinets : materials.longCabinets);
+  if (side) base.rotation.y = Math.PI / 2;
   base.position.set(x, 0.46, z);
   base.castShadow = true;
   base.receiveShadow = true;
@@ -744,44 +743,29 @@ function createCounter(x, z, width, depth) {
   top.castShadow = true;
   top.receiveShadow = true;
   world.add(top);
-
-  const drawerCount = Math.max(2, Math.floor(width / 1.4));
-  for (let i = 0; i < drawerCount; i += 1) {
-    const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.32, 0.05), materials.woodLight);
-    drawer.position.set(x - width / 2 + 0.7 + i * (width - 1.4) / Math.max(drawerCount - 1, 1), 0.62, z + depth / 2 + 0.03);
-    drawer.castShadow = true;
-    world.add(drawer);
-  }
 }
 
 function createIsland(x, z) {
-  const island = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.9, 1.8), materials.woodLight);
+  const island = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.9, 1.8), materials.cabinets);
   island.position.set(x, 0.45, z);
   island.castShadow = true;
   island.receiveShadow = true;
   world.add(island);
 
-  const top = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.18, 2.05), materials.counter);
-  top.position.set(x, 1.0, z);
+  const top = counterTop(4.35, 2.05, materials.counter);
+  top.position.set(x, 0.95, z);
   top.castShadow = true;
   world.add(top);
 
   addObstacleBox(x, z, 4.35, 2.05, 0.18);
-
-  ['🔪', '🥄', '🍽️'].forEach((emoji, index) => {
-    const label = createTextSprite(emoji, 72, '#1f2937', 'rgba(255,255,255,0)');
-    label.position.set(x - 1.15 + index * 1.15, 1.18, z + 0.15);
-    label.scale.set(0.45, 0.45, 0.45);
-    world.add(label);
-  });
 }
 
 function buildDecorations() {
   createWindow(-6, -10.03);
   createWindow(6, -10.03);
-  createShelf(-5.8, -9.98, ['🍎', '🍌', '🥕']);
-  createShelf(5.8, -9.98, ['🥛', '🧀', '🍇']);
-  createShelf(0, -9.98, ['🍅', '🫐', '🍊']);
+  createShelf(-5.8, -9.98, ['apple', 'banana', 'carrot']);
+  createShelf(5.8, -9.98, ['milk', 'cheese', 'grape']);
+  createShelf(0, -9.98, ['tomato', 'blueberry', 'orange']);
   createHangingLamps();
   createRecipeBoard();
   createPlants();
@@ -808,18 +792,18 @@ function createWindow(x, z) {
   mullion.position.set(x, 2.95, z + 0.16); world.add(mullion);
 }
 
-function createShelf(x, z, emojis) {
+function createShelf(x, z, foods) {
   const plank = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 0.42), materials.wood);
   plank.position.set(x, 2.45, z);
   plank.castShadow = true;
   world.add(plank);
 
-  emojis.forEach((emoji, index) => {
+  foods.forEach((id, index) => {
     const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 18), materials.glass);
     jar.position.set(x - 0.75 + index * 0.75, 2.78, z + 0.03);
     jar.castShadow = true;
     world.add(jar);
-    const label = createTextSprite(emoji, 48, '#111827', 'rgba(255,255,255,0)');
+    const label = foodSprite(id, 64);
     label.position.set(jar.position.x, 2.81, z + 0.28);
     label.scale.set(0.28, 0.28, 0.28);
     world.add(label);
@@ -903,8 +887,7 @@ function applyNativeAppearance() {
   const dark = window.FamilyV2 && FamilyV2.theme ? FamilyV2.theme() === 'dark' : document.documentElement.dataset.familyTheme === 'dark';
   scene.background.set(dark ? 0x17283d : 0xfff1d6);
   materials.wall.color.set(dark ? 0x647486 : 0xfff4df);
-  materials.floorA.color.set(dark ? 0x9e9d9d : 0xffdfba);
-  materials.floorB.color.set(dark ? 0x7d8d98 : 0xe4ba8b);
+  floor.material.color.set(dark ? 0x8b9dbd : 0xffffff);
   appearanceLights.fill.color.set(dark ? 0x9dbce5 : 0xfff7ed);
   appearanceLights.fill.intensity = dark ? 1.1 : 1.5;
   appearanceLights.key.color.set(dark ? 0xb2ceff : 0xfff2da);
@@ -916,202 +899,22 @@ function applyNativeAppearance() {
   });
   steam.visible = decorativeMotionAllowed();
   if (!decorativeMotionAllowed()) {
-    state.itemMeshes.forEach(entry => {
-      entry.group.position.y = entry.baseY; entry.group.rotation.y = 0;
-      entry.arrow.position.y = 1.65; entry.arrow.material.opacity = 1;
-      entry.beam.material.opacity = 0.18;
-    });
+    updateItems(0);
     [...state.particles, ...state.tosses].forEach(effect => {
-      particleLayer.remove(effect.mesh); effect.mesh.geometry.dispose(); effect.mesh.material.dispose();
+      particleLayer.remove(effect.mesh);
+      if (!effect.mesh.isSprite) effect.mesh.geometry.dispose();
+      effect.mesh.material.dispose();
     });
     state.particles = []; state.tosses = [];
   }
 }
 
 function createChef() {
-  const group = new THREE.Group();
   const palette = CHARACTER_OPTIONS[state.selectedCharacter] || CHARACTER_OPTIONS.pepper;
-  const skin = materials.chefSkin;
-  const white = materials.chefWhite;
-  const overalls = createCharacterMaterial(palette.overalls);
-  const shirt = createCharacterMaterial(palette.shirt);
-  const cap = createCharacterMaterial(palette.cap);
-  const scarf = createCharacterMaterial(palette.scarf);
-  const shoes = createCharacterMaterial(palette.shoes);
-  const gold = new THREE.MeshStandardMaterial({ color: palette.badge, metalness: 0.22, roughness: 0.28 });
-  const dark = materials.dark;
-
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.7, 10, 18), shirt);
-  torso.position.y = 0.82;
-  torso.scale.set(1.12, 1, 0.86);
-  torso.castShadow = true;
-  group.add(torso);
-
-  const overallsPanel = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.62, 0.055), overalls);
-  overallsPanel.position.set(0, 0.78, 0.3);
-  overallsPanel.castShadow = true;
-  group.add(overallsPanel);
-
-  const leftStrap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.54, 0.06), overalls);
-  leftStrap.position.set(-0.18, 1.08, 0.31);
-  leftStrap.rotation.z = -0.22;
-  const rightStrap = leftStrap.clone();
-  rightStrap.position.x = 0.18;
-  rightStrap.rotation.z = 0.22;
-  group.add(leftStrap, rightStrap);
-
-  const leftButton = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), gold);
-  leftButton.position.set(-0.17, 1.02, 0.35);
-  const rightButton = leftButton.clone();
-  rightButton.position.x = 0.17;
-  group.add(leftButton, rightButton);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 18), skin);
-  head.position.y = 1.52;
-  head.scale.set(1.05, 1.0, 1.06);
-  head.castShadow = true;
-  group.add(head);
-
-  // Ears
-  const leftEar = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), skin);
-  leftEar.position.set(-0.37, 1.52, 0);
-  leftEar.scale.set(0.58, 0.85, 0.5);
-  leftEar.castShadow = true;
-  group.add(leftEar);
-  const rightEar = leftEar.clone();
-  rightEar.position.x = 0.37;
-  group.add(rightEar);
-
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), skin);
-  nose.position.set(0, 1.50, 0.38);
-  nose.scale.set(1.1, 0.9, 1.2);
-  nose.castShadow = true;
-  group.add(nose);
-
-  const capBase = new THREE.Mesh(new THREE.SphereGeometry(0.40, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), cap);
-  capBase.position.y = 1.78;
-  capBase.scale.set(1.1, 0.65, 1.04);
-  capBase.castShadow = true;
-  group.add(capBase);
-
-  const capBand = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.41, 0.1, 28), cap);
-  capBand.position.y = 1.74;
-  capBand.scale.z = 0.92;
-  capBand.castShadow = true;
-  group.add(capBand);
-
-  const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.36), cap);
-  capBrim.position.set(0, 1.68, 0.40);
-  capBrim.rotation.x = -0.12;
-  capBrim.castShadow = true;
-  group.add(capBrim);
-
-  const capBadge = createTextSprite('★', 80, '#facc15', 'rgba(255,255,255,0.95)');
-  capBadge.position.set(0, 1.82, 0.43);
-  capBadge.scale.set(0.24, 0.24, 0.24);
-  group.add(capBadge);
-
-  const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), dark);
-  leftEye.position.set(-0.12, 1.56, 0.33);
-  const rightEye = leftEye.clone();
-  rightEye.position.x = 0.12;
-  group.add(leftEye, rightEye);
-
-  const leftBrow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.03), dark);
-  leftBrow.position.set(-0.12, 1.64, 0.35);
-  leftBrow.rotation.z = 0.16;
-  const rightBrow = leftBrow.clone();
-  rightBrow.position.x = 0.12;
-  rightBrow.rotation.z = -0.16;
-  group.add(leftBrow, rightBrow);
-
-  // Big bushy mustache
-  const mustacheLeft = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.028, 10, 20, Math.PI), dark);
-  mustacheLeft.position.set(-0.072, 1.40, 0.37);
-  mustacheLeft.rotation.set(Math.PI, 0.05, -0.2);
-  const mustacheRight = mustacheLeft.clone();
-  mustacheRight.position.x = 0.072;
-  mustacheRight.rotation.z = 0.2;
-  group.add(mustacheLeft, mustacheRight);
-
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 8, 24, Math.PI), dark);
-  smile.position.set(0, 1.34, 0.34);
-  smile.rotation.z = Math.PI;
-  group.add(smile);
-
-  const scarfBand = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 10, 28), scarf);
-  scarfBand.position.y = 1.2;
-  scarfBand.rotation.x = Math.PI / 2;
-  scarfBand.scale.z = 0.55;
-  scarfBand.castShadow = true;
-  group.add(scarfBand);
-
-  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.35, 0.08), scarf);
-  scarfTail.position.set(0.28, 1.08, 0.18);
-  scarfTail.rotation.z = -0.42;
-  scarfTail.castShadow = true;
-  group.add(scarfTail);
-
-  const apronPocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.06), white);
-  apronPocket.position.set(0, 0.72, 0.34);
-  apronPocket.castShadow = true;
-  group.add(apronPocket);
-
-  const star = createTextSprite('★', 58, '#facc15', 'rgba(255,255,255,0)');
-  star.position.set(0, 0.75, 0.39);
-  star.scale.set(0.16, 0.16, 0.16);
-  group.add(star);
-
-  group.userData.leftArm = createArmGroup(group, -0.48, 1.14, 0.06, shirt);
-  group.userData.rightArm = createArmGroup(group, 0.48, 1.14, 0.06, shirt);
-  group.userData.leftLeg = createLegGroup(group, -0.19, 0.72, 0, overalls, shoes);
-  group.userData.rightLeg = createLegGroup(group, 0.19, 0.72, 0, overalls, shoes);
-
+  const group = buildChef(THREE, palette);
   group.position.set(0, 0, 8.5);
   group.scale.setScalar(palette.scale);
   return group;
-}
-
-function createCharacterMaterial(color) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.48 });
-}
-
-// Arm group: pivot at shoulder, arm + glove hang down so they move together
-function createArmGroup(parent, x, y, z, armMaterial) {
-  const armGroup = new THREE.Group();
-  armGroup.position.set(x, y, z);
-
-  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.38, 6, 10), armMaterial);
-  arm.position.y = -0.28;
-  arm.castShadow = true;
-  armGroup.add(arm);
-
-  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), materials.chefWhite);
-  glove.position.y = -0.56;
-  glove.castShadow = true;
-  armGroup.add(glove);
-
-  parent.add(armGroup);
-  return armGroup;
-}
-
-// Leg group: pivot at hip, leg + shoe hang down so they move together
-function createLegGroup(parent, x, y, z, legMaterial, shoeMaterial) {
-  const legGroup = new THREE.Group();
-  legGroup.position.set(x, y, z);
-
-  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.38, 6, 10), legMaterial);
-  leg.position.y = -0.28;
-  leg.castShadow = true;
-  legGroup.add(leg);
-
-  const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.14, 0.46), shoeMaterial);
-  shoe.position.set(0, -0.58, 0.07);
-  shoe.castShadow = true;
-  legGroup.add(shoe);
-
-  parent.add(legGroup);
-  return legGroup;
 }
 
 function animateChefWalk(elapsed) {
@@ -1157,7 +960,7 @@ function createSteamParticles() {
   const group = new THREE.Group();
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false });
   for (let i = 0; i < 8; i += 1) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.13 + i * 0.008, 12, 8), material.clone());
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.13 + i * 0.008, 8, 5), material.clone());
     group.add(puff);
   }
   return group;
@@ -1227,58 +1030,38 @@ function getRequiredItems(recipe) {
   return [];
 }
 
+function foodSprite(id, size) {
+  const image = document.createElement('canvas');
+  image.width = image.height = size;
+  drawFood(image.getContext('2d'), id, size);
+  const map = new THREE.CanvasTexture(image);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Sprite(new THREE.SpriteMaterial({map, toneMapped:false}));
+}
+
 function createItemMeshes() {
   clearItems();
-  state.items.forEach((item) => {
-    if(item.collected)return;
+  for (const item of state.items) {
+    if (item.collected) continue;
     const group = new THREE.Group();
-    group.position.set(item.x, 1.55, item.z);  // raise above counters (top ~1.02)
-    group.userData.meshId = item.meshId;
-
-    const color = new THREE.Color(COLORS[item.color] || '#38bdf8');
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.52, 0.52, 1.8, 12, 1, true),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })
-    );
-    beam.position.y = 0.42;
-    group.add(beam);
-
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.04, 10, 56),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 })
-    );
-    ring.rotation.x = Math.PI / 2;
-    group.add(ring);
-
-    // Big emoji label — no background for food items, tile background for letters
-    const isLetter = Boolean(item.letter);
-    const label = createTextSprite(
-      item.emoji,
-      isLetter ? 260 : 300,
-      isLetter ? '#1e3a8a' : '#111827',
-      isLetter ? 'rgba(219,234,254,0.92)' : 'rgba(255,255,255,0)',
-      512
-    );
-    label.position.y = 0.18;
-    label.scale.set(1.9, 1.9, 1.9);
+    group.position.set(item.x, 0.86, item.z);
+    // A flat enamel marker carries the colour clue without lighting the whole room.
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.63, 24),
+      new THREE.MeshBasicMaterial({color:COLORS[item.color], toneMapped:false}));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -0.82;
+    const label = item.letter
+      ? createTextSprite(item.letter, 120, '#1e3a8a', '#fff6dc', 256)
+      : foodSprite(item.id, 128);
+    label.scale.setScalar(1.52);
     label.material.depthTest = false;
+    label.material.depthWrite = false;
     label.renderOrder = 10;
-    group.add(label);
-
-    const arrow = createTextSprite('↓', 96, COLORS[item.color] || '#111827', 'rgba(255,255,255,0)');
-    arrow.position.y = 1.65;
-    arrow.scale.set(0.45, 0.45, 0.45);
-    arrow.material.depthTest = false;
-    arrow.renderOrder = 10;
-    group.add(arrow);
-
-    const light = new THREE.PointLight(color, 1.3, 3.4, 2.2);
-    light.position.y = 0.8;
-    group.add(light);
-
+    group.add(ring, label);
     itemLayer.add(group);
-    state.itemMeshes.push({ item, group, ring, beam, arrow, label, baseY: group.position.y });
-  });
+    state.itemMeshes.push({ item, group, label });
+  }
+  updateItems(clock.elapsedTime);
 }
 
 function rebuildItemLabels() {
@@ -1287,6 +1070,18 @@ function rebuildItemLabels() {
 }
 
 function clearItems() {
+  // Toss sprites share their label texture until the round ends.
+  for (const {mesh} of state.tosses) {
+    particleLayer.remove(mesh);
+    mesh.material.dispose();
+  }
+  state.tosses = [];
+  for (const {mesh} of state.particles) {
+    particleLayer.remove(mesh);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+  state.particles = [];
   for (const entry of state.itemMeshes) {
     disposeObject(entry.group);
     itemLayer.remove(entry.group);
@@ -1296,7 +1091,7 @@ function clearItems() {
 
 function disposeObject(root) {
   root.traverse((object) => {
-    if (object.geometry) object.geometry.dispose();
+    if (object.geometry && !object.isSprite) object.geometry.dispose();
     const materialsToDispose = Array.isArray(object.material) ? object.material : [object.material];
     materialsToDispose.filter(Boolean).forEach((material) => {
       if (Object.values(materials).includes(material)) return;
@@ -1315,8 +1110,8 @@ function hideItemMesh(item) {
 function pulseWrongItem(item) {
   const entry = state.itemMeshes.find((candidate) => candidate.item.meshId === item.meshId);
   if (!entry) return;
-  entry.group.scale.set(1.25, 1.25, 1.25);
-  gameTimers.set(() => entry.group.scale.set(1, 1, 1), 180);
+  entry.label.scale.setScalar(1.85);
+  gameTimers.set(() => entry.label.scale.setScalar(1.52), 180);
 }
 
 function spawnSparkles(position, color) {
@@ -1335,12 +1130,11 @@ function spawnSparkles(position, color) {
   }
 }
 
-function tossToPot(position, color) {
+function tossToPot(position, label) {
   if (!decorativeMotionAllowed()) return;
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.08, 10, 8),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 })
-  );
+  const mesh = label.clone();
+  mesh.material = label.material.clone();
+  mesh.scale.setScalar(0.95);
   mesh.position.copy(position);
   particleLayer.add(mesh);
   state.tosses.push({
@@ -1407,7 +1201,7 @@ function getInstructionText() {
     return t('wordInstruction', { word: recipe.word, target: recipe.word[state.expectedIndex] || recipe.word.at(-1) });
   }
   if (state.mode === 'count') {
-    return t('countInstruction', { count: recipe.count, ingredient: getItemName(recipe.countIngredient), current: state.collectedCount });
+    return t('countInstruction', { count: recipe.count, ingredient: t(`countNames.${recipe.countIngredient}`), current: state.collectedCount });
   }
   if (state.mode === 'color') {
     return t('colorInstruction', { color: getColorName(recipe.color), current: state.collectedCount, count: recipe.colorCount });
@@ -1420,7 +1214,7 @@ function getInstructionText() {
     return t('recipeInstruction', { name: getRecipeName(recipe), remaining });
   }
   if (state.mode === 'math') {
-    return t('mathInstruction', { a: recipe.mathA, b: recipe.mathB, ingredient: getItemName(recipe.countIngredient), current: state.collectedCount, total: recipe.mathA + recipe.mathB });
+    return t('mathInstruction', { a: recipe.mathA, b: recipe.mathB, ingredient: t(`countNames.${recipe.countIngredient}`), current: state.collectedCount, total: recipe.mathA + recipe.mathB });
   }
   return '';
 }
@@ -1445,7 +1239,7 @@ function buildProgressText(recipe) {
 
 function buildSummaryLine(recipe) {
   if (state.mode === 'word') return recipe.word;
-  if (state.mode === 'count') return `${recipe.count} ${getItemName(recipe.countIngredient)}`;
+  if (state.mode === 'count') return `${recipe.count} ${t(`countNames.${recipe.countIngredient}`)}`;
   if (state.mode === 'color') return getColorName(recipe.color);
   if (state.mode === 'recipe') return recipe.ingredients.map((id) => getIngredient(id).emoji).join(' + ');
   if (state.mode === 'math') return `${recipe.mathA} + ${recipe.mathB} = ${recipe.mathA + recipe.mathB}`;

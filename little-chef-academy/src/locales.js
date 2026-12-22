@@ -69,6 +69,10 @@ export const LOCALES = {
       purple: 'morado',
       orange: 'naranja'
     },
+    countNames: {
+      tomato: 'tomates', bread: 'panes', lettuce: 'lechugas', egg: 'huevos',
+      orange: 'naranjas', cheese: 'quesos', mushroom: 'champiñones', strawberry: 'fresas'
+    },
     itemNames: {
       apple: 'manzana',
       banana: 'banana',
@@ -169,6 +173,10 @@ export const LOCALES = {
       blue: 'blue',
       purple: 'purple',
       orange: 'orange'
+    },
+    countNames: {
+      tomato: 'tomatoes', bread: 'slices of bread', lettuce: 'lettuces', egg: 'eggs',
+      orange: 'oranges', cheese: 'pieces of cheese', mushroom: 'mushrooms', strawberry: 'strawberries'
     },
     itemNames: {
       apple: 'apple',

@@ -6,6 +6,9 @@ icons:
 check:
 	node --check tools/touch.cjs
 	node --check src/main.js
+	node --check src/chef.js
+	node --check src/food.js
+	node --check src/kitchen.js
 	node --check learning-gate.js
 	node --check sw.js
 	node tools/check.mjs

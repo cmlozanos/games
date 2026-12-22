@@ -221,53 +221,11 @@ h1 {
   align-items: center;
   justify-content: center;
   font-size: 2.6rem;
-  background: #f7c59f;
   flex-shrink: 0;
 }
 
-/* Cap on top using ::before, shirt using ::after */
-.character-avatar::before {
-  content: '';
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4.4rem;
-  height: 1.6rem;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  z-index: 2;
-}
-
-.character-avatar::after {
-  content: '';
-  position: absolute;
-  bottom: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4rem;
-  height: 1.4rem;
-  border-radius: 0 0 1rem 1rem;
-  z-index: 2;
-}
-
-.character-avatar--pepper { background: radial-gradient(ellipse at 50% 60%, #f7c59f 55%, #f7c59f 100%); }
-.character-avatar--pepper::before { background: #22c55e; }
-.character-avatar--pepper::after  { background: #f97316; }
-.character-avatar--pepper .face { content: '\1F9D4'; }
-
-/* Mint: blue cap, green shirt */
-.character-avatar--mint {
-  background: radial-gradient(ellipse at 50% 60%, #f7c59f 55%, #f7c59f 100%);
-}
-.character-avatar--mint::before { background: #0ea5e9; }
-.character-avatar--mint::after  { background: #22c55e; }
-
-/* Berry: purple cap, pink shirt */
-.character-avatar--berry {
-  background: radial-gradient(ellipse at 50% 60%, #f7c59f 55%, #f7c59f 100%);
-}
-.character-avatar--berry::before { background: #a855f7; }
-.character-avatar--berry::after  { background: #ec4899; }
+.hero-art img { width: 100%; }
+.character-avatar { background: linear-gradient(#fff3cb, #ffc490); }
 
 .mode-grid {
   display: grid;
@@ -1107,3 +1065,33 @@ body { overflow: hidden; }
   text-align: center;
 }
 #graphics-retry { display: block; margin: 0.75rem auto 0; }
+
+/* Keep the centre of the kitchen visible between the status and game controls. */
+@media (min-width: 781px) {
+  html[data-family-theme] #game-screen .game-hud {
+    right: 242px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #game-screen .game-hud > div:first-child {
+    padding: 5px 14px;
+    border-radius: 16px;
+    background: var(--family-panel, white);
+  }
+  #game-screen .hud-buttons { flex-shrink: 0; }
+}
+#game-screen .hud-buttons button, #game-screen .touch-controls button {
+  background: linear-gradient(#197d78, #0c5359);
+  color: white;
+  box-shadow: inset 0 2px 1px #ffffff54, 0 4px 0 #093d48, 0 6px 12px #28172040;
+}
+#game-screen .touch-controls button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #093d48;
+}
+
+@media (min-width: 601px) and (max-width: 780px) {
+  #game-screen .game-hud { padding-right: 242px; }
+}

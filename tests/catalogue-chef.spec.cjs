@@ -32,7 +32,9 @@ test('Chef: Chrome95 layout, challenge, pause and isolated offline cache',async(
   await solveGate(page);
   await expect(page.locator('#pause-button')).toHaveText(pauseLabel);
   await page.setViewportSize({width:360,height:740});
-  expect(await page.locator('#game-screen').evaluate(e=>Math.abs(e.getBoundingClientRect().height-innerHeight)<2)).toBe(true);
+  // The browser delivers the viewport resize event after setViewportSize resolves.
+  await expect.poll(() => page.locator('#game-screen').evaluate(e =>
+    Math.abs(e.getBoundingClientRect().height - innerHeight))).toBeLessThan(2);
   await page.evaluate(()=>navigator.serviceWorker.ready);
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
