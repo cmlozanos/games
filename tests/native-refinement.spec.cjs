@@ -118,3 +118,29 @@ test('real shared appearance controls reach all three native games',async({page}
     }
   }
 });
+
+test('compact layouts keep artwork, boards and marked words inside their containers',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/');
+  await page.locator('.card').last().click();
+  await page.evaluate(()=>document.fonts.ready);
+  expect(await page.evaluate(()=>document.querySelector('#art img').getBoundingClientRect().bottom <= document.querySelector('h1').getBoundingClientRect().top)).toBe(true);
+
+  await page.goto('buscaminas/');await solveGate(page);
+  expect(await page.locator('.board-row').first().evaluate(row=>row.scrollWidth<=row.clientWidth)).toBe(true);
+  await page.setViewportSize({width:640,height:360});
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('.brand').getBoundingClientRect().right <= document.querySelector('.board-card').getBoundingClientRect().left)).toBe(true);
+
+  await page.goto('little-chef-academy/');await solveGate(page);
+  await expect(page.locator('.mode-card .family-syllabic').first()).toHaveCSS('display','inline');
+
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('burbujas/');await solveGate(page);
+  await page.locator('#play').click();
+  await page.setViewportSize({width:640,height:360});
+  await expect.poll(()=>page.evaluate(()=>{
+    const board=document.querySelector('#board').getBoundingClientRect();
+    const stage=document.querySelector('#stage');
+    return board.top>=0 && board.bottom<=innerHeight && Math.abs(board.height-stage.clientHeight)<2;
+  })).toBe(true);
+});

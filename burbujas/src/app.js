@@ -98,7 +98,10 @@
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',sync);
   function resize(){var rect=$('stage').getBoundingClientRect(),scale=Math.min((rect.width-2)/500,(rect.height-2)/724);$('arena').style.width=Math.floor(500*scale)+'px';$('arena').style.height=Math.floor(724*scale)+'px';draw();}
-  window.addEventListener('resize',resize);updateHud();resize();
+  // The shell can update the visible height after the window resize event.
+  if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));
+  else window.addEventListener('resize',resize);
+  updateHud();resize();
   if(window.LearningGate){gate=LearningGate.mount({gameId:'burbujas',onLock:function(){locked=true;stop();},onUnlock:function(){locked=false;sync();}});}
   else{$('play').disabled=true;$('saved-level').textContent='Recarga para abrir el reto';}
   function registerFamily(){if(window.FamilyV2)FamilyV2.register({home:function(){stop();paused=false;status='menu';$('menu').hidden=false;$('result').hidden=true;$('pause-panel').hidden=true;updateHud();},pause:function(){familyFrozen=true;stop();},resume:function(){familyFrozen=false;sync();}});}

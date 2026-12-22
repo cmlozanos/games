@@ -37,7 +37,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .safe-metric svg { color: #5b7850; width: 18px; height: 18px; }
 .safe-metric b { font-size: 15px; }
 .board-frame { width: calc(100% + 8px); max-width: calc(100% + 8px); overflow-x: auto; overflow-y: hidden; padding: 4px; margin: -4px; scrollbar-width: thin; scrollbar-color: #99b6a7 #edf2e9; overscroll-behavior-x: contain; }
-.board { --columns: 6; display: flex; flex-direction: column; gap: var(--tile-gap); width: 100%; min-width: calc(var(--columns) * 44px + (var(--columns) - 1) * var(--tile-gap)); }
+.board { --columns: 6; display: flex; flex-direction: column; gap: var(--tile-gap); width: 100%; min-width: calc(10px + var(--columns) * 44px + (var(--columns) - 1) * var(--tile-gap)); }
 .board-row { display: grid; grid-template-columns: repeat(var(--columns), minmax(44px, 1fr)); gap: var(--tile-gap); }
 .cell { position: relative; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; aspect-ratio: 1; padding: 0; border: 1px solid #abd0c4; border-bottom: 3px solid #86b5a6; border-radius: 11px; background: #d3eadf; color: var(--ink); font: 800 clamp(22px, 4.5vw, 30px)/1 "Family School", cursive; }
 .cell:focus-visible { z-index: 1; outline-offset: 0; }
@@ -105,7 +105,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   .heading h1 { font-size: 27px; }
   .heading p { font-size: 13px; }
   .heading-leaf { width: 46px; height: 46px; border-radius: 16px 16px 16px 4px; }
-  .board-card { padding: 8px; }
+  .board-card { padding: 8px 4px; }
   .board-info { padding-left: 0; padding-right: 0; }
   .metric { gap: 4px; }
   .safe-metric { gap: 3px; font-size: 11px; }
@@ -135,6 +135,11 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   .status { grid-column: 1; grid-row: 4; margin: 0; font-size: 13px; }
   .result { grid-column: 1; grid-row: 5; margin: 0; padding: 14px 10px; }
   .footer { grid-column: 1; grid-row: 6; padding: 0; }
+}
+@media (min-width: 601px) and (max-width: 719px) and (max-height: 620px) {
+  .toolbar { flex-wrap: wrap; justify-content: center; gap: 2px; }
+  .toolbar [data-family-slot] { margin: 0 auto; }
+  .heading { margin-top: 94px; }
 }
 @media (min-width: 900px) and (min-height: 621px) and (max-height: 900px) {
   .app { max-width: 900px; }
